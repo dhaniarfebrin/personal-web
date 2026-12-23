@@ -5,25 +5,31 @@ publishedAt: 2026-12-24
 tags: ["ai", "claude code", "workflow"]
 ---
 
-I asked Claude Code to fill in missing fields in a set of database records. The tricky part was keeping the values people had already entered.
+I asked Claude Code to fill in missing fields in a set of database records. If someone had already entered a value, I wanted it left alone.
 
-I split the work between two agents, as I described in [How I Run Claude Code as a Small Team](/blog/claude-code-small-team). The analyst read the code and wrote a plan. The executor had to make the changes and run the tests.
+I split the work between two agents, as I described in [How I Run Claude Code as a Small Team](/blog/claude-code-small-team). The analyst read the code and wrote a plan. I expected the executor to pick up that plan, open the relevant files and start making changes.
+
+Eleven minutes later, I ran `git diff`. It was empty. What had the analyst’s plan saved us?
 
 ## Where the first 18 minutes went
 
-The executor read the plan, set up a working copy and searched the code. Four minutes in, I sent a change to the requirements. The agent now had two places to look for instructions.
+I’d made the plan harder to follow almost as soon as we started. The executor set up a working copy and searched the code. Four minutes into the run, I changed a requirement. I sent the revision in chat and left the old instructions in the plan. Anyone trying to work out which values to keep now had to read both.
 
-Eight minutes in, the executor asked another agent for advice. At eleven minutes, I checked `git diff`. It was empty. I asked the executor to start editing.
+Eight minutes in, the executor asked another agent for advice. By the time I checked the diff three minutes later, I was ready to see some code. I asked it to start editing.
 
-Three minutes later, Claude Code asked for permission to run a Python script the executor had written to change several files.
+Three minutes later, Claude Code asked for permission to run a script. The executor had written it in Python to change several files at once.
 
-I wanted to review the proposed changes directly. With the script, I had to read the code that would make the edits, then check the result. I declined the request and stopped the run at **18 minutes 22 seconds**. The working copy was still clean. Part of that time went into waiting for my response.
+That gave me two things to review. First I’d have to read the script to understand what it was about to do. Then I’d have to check the changes it made. All I wanted was to see the proposed edits line by line.
+
+I declined and stopped the run at **18 minutes 22 seconds**. The executor hadn’t changed a single file in the working copy. Some of that time was spent waiting for me to respond.
 
 ## What I changed before restarting
 
-I put the revised requirements into `plan.md` and gave the next executor a clear starting point. It had two steps to complete, a list of files it could change and a command to run the tests.
+Asking the executor to “start editing” left an obvious question open. Which edit should it make first?
 
-I also updated the instructions in `CLAUDE.md` and the agents’ own files. The main change was deciding who had to answer each question.
+I put the revised requirements in `plan.md` and broke the work into two steps. For the first step, I spelled out which files to open and what to change. I also listed the files the executor could edit and the command to run the tests.
+
+Then I updated `CLAUDE.md` and the agents’ instructions. I wanted the analyst to answer questions about the code and leave decisions about the data to me.
 
 <figure>
 <svg viewBox="0 0 360 224" width="100%" role="img" aria-labelledby="handoff-title" style="display:block;height:auto;max-width:30rem;margin:auto">
@@ -47,15 +53,17 @@ I also updated the instructions in `CLAUDE.md` and the agents’ own files. The 
 </svg>
 </figure>
 
-The analyst could mark a plan as ready once it had checked which functions called the code we were changing and listed the tests to run. Any decision that could change the result came back to me.
+Before handing over the plan, the analyst had to check which functions called the code we were changing and list the tests that covered it. If there was any doubt about which values to keep, I had to settle it and update the plan.
 
-I told the executor to open the files for step one and use Claude Code’s built-in `Edit` tool. That way I could see each proposed change. If the code didn’t match the plan, the executor had to stop and tell me exactly where they differed.
+I asked the executor to use Claude Code’s built-in `Edit` tool so I could review each change directly. If it opened a file and found that the code didn’t match the plan, I wanted it to stop and show me exactly where the two differed.
 
 ## The second run
 
-I started a fresh executor in the same working copy. It asked for advice within the first two minutes. While it was running, I told it to consult the other agent only after two failed attempts to fix the same error.
+I started a fresh executor in the same working copy. Less than two minutes in, it asked another agent for advice again.
 
-The first edit went through at **3 minutes 37 seconds**. By **9 minutes 45 seconds**, all 122 tests in the plan had passed.
+A second opinion seemed useful once the executor got stuck. I wanted to give it a chance to work through an error on its own first. While the run was underway, I told it to ask for help only after two failed attempts to fix the same error.
+
+The executor made its first edit at **3 minutes 37 seconds**. By **9 minutes 45 seconds**, all 122 tests in the plan had passed.
 
 <figure>
 <svg viewBox="0 0 360 255" width="100%" role="img" aria-labelledby="elapsed-title" style="display:block;height:auto;max-width:30rem;margin:auto">
@@ -90,9 +98,14 @@ The executor made one more small change and reran the 22 tests for that part of 
 
 The second executor inherited a working copy and a clearer plan. I’d also changed several rules at once. These two runs tell me when the first edit happened, but they can’t tell me how much time each rule saved.
 
-## Lessons Learned
+## How I check a plan now
 
-1. **Keep decisions in one place.** I sent the first executor a revision in a separate message. Now I update `plan.md` first so the agent can see exactly which fields to fill and which values to keep.
-2. **Check the first step before handing over the plan.** I want to be able to name the file, describe the change and point to the test that checks it. If I can’t, the analyst still has work to do.
-3. **Make edits easy to review.** With Claude Code’s `Edit` tool, I could review the proposed changes line by line. That saved me a separate review of the Python script.
-4. **Track the first edit separately from the test results.** An empty diff prompted me to check what the executor was doing. The tests told me which parts worked. I still needed to verify the database queries before I could call the task done.
+Before I hand a plan to an executor, I try to answer three questions from the plan alone.
+
+1. Which file should I open first?
+2. What should I change, and what should I leave alone?
+3. Which test will tell me whether I got it right?
+
+If I have to scroll back through the chat to answer the second question, I know exactly where to start. I update `plan.md`.
+
+I still check `git diff` early. It gives me a chance to catch a misunderstanding while there’s only one edit to review. For this task, the question I cared about was whether the code would leave someone’s existing data alone. I could start looking for that in the first diff, even though I still had to verify the queries in the test environment.
